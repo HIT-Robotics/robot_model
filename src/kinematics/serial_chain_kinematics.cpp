@@ -1,4 +1,5 @@
-#include "robot_model/kinematics/body_kinematics.hpp"
+#include "robot_model/kinematics/serial_chain_kinematics.hpp"
+#include <iostream>
 #include <pinocchio/algorithm/frames.hpp>
 #include <pinocchio/math/rpy.hpp>
 
@@ -7,7 +8,7 @@ namespace robot_model {
 // calc the kinematics of a specified link from base
 // using pinocchio's forward kinematics algorithms to calculate the
 // pose, velocity and acceleration of a body frame
-std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> calcBodyKinematics(
+std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> forwardKinematics(
     RobotModel& model, 
     const std::string& link_name, 
     const Eigen::VectorXd* q, 
@@ -36,6 +37,19 @@ std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> calcBodyKinematics
     acceleration_vec << acceleration.linear(), acceleration.angular();
 
     return {pose, speed_vec, acceleration_vec};
+}
+
+std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> calcBodyKinematics(
+    RobotModel& model, 
+    const std::string& link_name, 
+    const Eigen::VectorXd* q, 
+    const Eigen::VectorXd* qp, 
+    const Eigen::VectorXd* qpp)
+{
+
+    std::cerr << "[DEPRECATED] robot_model::calcBodyKinematics() is deprecated; use forwardKinematics() instead." << std::endl;
+    warned = true;
+    return forwardKinematics(model, link_name, q, qp, qpp);
 }
 
 } // namespace robot_model

@@ -1,5 +1,5 @@
-#ifndef ROBOT_MODEL_KINEMATICS_BODY_KINEMATICS_HPP
-#define ROBOT_MODEL_KINEMATICS_BODY_KINEMATICS_HPP
+#ifndef ROBOT_MODEL_KINEMATICS_SERIAL_CHAIN_KINEMATICS_HPP
+#define ROBOT_MODEL_KINEMATICS_SERIAL_CHAIN_KINEMATICS_HPP
 
 #include <pinocchio/fwd.hpp>
 #include "robot_model/model/robot_model.hpp"
@@ -11,6 +11,14 @@ namespace robot_model {
 
 // calculate kinematic properties of a body in the tree structure
 // returns {pose, velocity, acceleration}
+std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> forwardKinematics(
+    RobotModel& model, 
+    const std::string& link, 
+    const Eigen::VectorXd* q = nullptr, 
+    const Eigen::VectorXd* qp = nullptr, 
+    const Eigen::VectorXd* qpp = nullptr);
+
+[[deprecated("Use forwardKinematics() instead")]]
 std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> calcBodyKinematics(
     RobotModel& model, 
     const std::string& link, 
@@ -20,4 +28,4 @@ std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> calcBodyKinematics
 
 } // namespace robot_model
 
-#endif // ROBOT_MODEL_KINEMATICS_BODY_KINEMATICS_HPP
+#endif // ROBOT_MODEL_KINEMATICS_SERIAL_CHAIN_KINEMATICS_HPP
