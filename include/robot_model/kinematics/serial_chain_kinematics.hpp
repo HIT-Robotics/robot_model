@@ -18,6 +18,17 @@ std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> forwardKinematics(
     const Eigen::VectorXd* qp = nullptr, 
     const Eigen::VectorXd* qpp = nullptr);
 
+// solve inverse kinematics for a serial chain to a target 6D pose [x, y, z, roll, pitch, yaw]
+// returns {q_solution, joint_mask, success}
+std::tuple<Eigen::VectorXd, Eigen::VectorXi, bool> inverseKinematics(
+    RobotModel& model,
+    const std::string& link,
+    const Eigen::VectorXd& target_pose,
+    const Eigen::VectorXd* q0 = nullptr,
+    double tol = 1e-6,
+    int max_iterations = 100,
+    double damping = 1e-6);
+
 [[deprecated("Use forwardKinematics() instead")]]
 std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> calcBodyKinematics(
     RobotModel& model, 

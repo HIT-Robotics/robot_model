@@ -1,7 +1,11 @@
 #include "robot_model/kinematics/serial_chain_kinematics.hpp"
+#include "robot_model/kinematics/utils.hpp"
 #include <iostream>
+#include <stdexcept>
 #include <pinocchio/algorithm/frames.hpp>
+#include <pinocchio/algorithm/jacobian.hpp>
 #include <pinocchio/math/rpy.hpp>
+#include <pinocchio/spatial/explog.hpp>
 
 namespace robot_model {
 
@@ -48,8 +52,50 @@ std::tuple<Eigen::VectorXd, Eigen::VectorXd, Eigen::VectorXd> calcBodyKinematics
 {
 
     std::cerr << "[DEPRECATED] robot_model::calcBodyKinematics() is deprecated; use forwardKinematics() instead." << std::endl;
-    warned = true;
     return forwardKinematics(model, link_name, q, qp, qpp);
+}
+
+std::tuple<Eigen::VectorXd, Eigen::VectorXi, bool> inverseKinematics(
+    RobotModel& model,
+    const std::string& link,
+    const Eigen::VectorXd& target_pose,
+    const Eigen::VectorXd* q0,
+    double tol,
+    int max_iterations,
+    double damping)
+{
+    if (target_pose.size() != 6) {
+        throw std::invalid_argument("target_pose must be a 6D vector [x, y, z, roll, pitch, yaw]");
+    }
+
+    const auto& pin_model = model.getModel();
+    if (!pin_model.existFrame(link)) {
+        throw std::invalid_argument("Frame '" + link + "' does not exist in model");
+    }
+    const auto frame_id = pin_model.getFrameId(link);
+
+    // Build mask for all joints along the serial chain from root to link.
+    const Eigen::VectorXi mask = model.getJoints().getChainMask(pin_model, link);
+
+    const pinocchio::SE3 target_se3(
+        pinocchio::rpy::rpyToMatrix(target_pose.tail<3>()),
+        target_pose.head<3>());
+
+    Eigen::VectorXd q = q0 ? model.normalizeRotationalJoints(*q0) : model.q_motion();
+    const bool success = solveLM(
+        model, mask, q,
+        [frame_id, &target_se3](RobotModel& m) -> Eigen::VectorXd {
+            const pinocchio::SE3& T_cur = m.getData().oMf[frame_id];
+            return pinocchio::log6(T_cur.actInv(target_se3)).toVector();
+        },
+        [frame_id](RobotModel& m) -> Eigen::MatrixXd {
+            Eigen::MatrixXd J = Eigen::MatrixXd::Zero(6, m.getModel().nv);
+            pinocchio::computeFrameJacobian(
+                m.getModel(), m.getData(), m.q_state(), frame_id, pinocchio::LOCAL, J);
+            return J;
+        },
+        tol, max_iterations, damping);
+    return {q, mask, success};
 }
 
 } // namespace robot_model

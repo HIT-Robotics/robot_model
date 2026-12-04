@@ -84,6 +84,18 @@ Eigen::VectorXi JointManager::getMask(const std::vector<std::string>& joint_name
     return mask;
 }
 
+// Returns a mask for all joints along the serial chain from root to link_name
+Eigen::VectorXi JointManager::getChainMask(const pinocchio::Model& model, const std::string& link_name) const {
+    Eigen::VectorXi mask = Eigen::VectorXi::Zero(nv_);
+    for (auto joint_id : getJointChainToLink(model, link_name)) {
+        const auto& j = model.joints[joint_id];
+        for (int i = 0; i < j.nv(); ++i) {
+            mask(j.idx_v() + i) = 1;
+        }
+    }
+    return mask;
+}
+
 // Returns filter matrix for joints connecting the ee with the base
 Eigen::MatrixXd JointManager::getFilterMatrixEeJoints() const {
     return maskToFilterMatrix(mask_ee_joints);
@@ -179,14 +191,7 @@ void JointManager::readGearInertia(const std::vector<Transmission>& transmission
 
 // Calculates the mask for the joints connecting the ee with the base
 void JointManager::calcMaskEeJoints(const pinocchio::Model& model, const std::string& ee_link) {
-    auto joint_ids = getJointChainToLink(model, ee_link);
-    mask_ee_joints = Eigen::VectorXi::Zero(nv_);
-    for (auto joint_id : joint_ids) {
-        const auto& j = model.joints[joint_id];
-        for (int i = 0; i < j.nv(); ++i) {
-            mask_ee_joints(j.idx_v() + i) = 1;
-        }
-    }
+    mask_ee_joints = getChainMask(model, ee_link);
     mask_robot_joints = Eigen::VectorXi::Ones(nv_) - mask_ee_joints;
 }
 

@@ -53,6 +53,7 @@ public:
 
     Eigen::VectorXi getMask(CoordinateType coord) const;
     Eigen::VectorXi getMask(const std::vector<std::string>& joint_names) const;
+    Eigen::VectorXi getChainMask(const pinocchio::Model& model, const std::string& link_name) const;
 
     Eigen::MatrixXd getFilterMatrixEeJoints() const;
     Eigen::MatrixXd getFilterMatrixRobotJoints() const;
