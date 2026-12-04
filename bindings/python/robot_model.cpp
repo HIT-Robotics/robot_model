@@ -1,6 +1,7 @@
 #include "robot_model/model/robot_model.hpp"
 #include "robot_model/constraints/constraint_manager.hpp"
 #include "robot_model/model/limits.hpp"
+#include "robot_model/kinematics/serial_chain_kinematics.hpp"
 #include "robot_model/kinematics/levenberg_marquardt.hpp"
 #include <pybind11/eigen.h>
 #include <pybind11/pybind11.h>
@@ -136,7 +137,18 @@ void exportRobotModel(py::module_ &m) {
         },
         py::arg("model"), py::arg("configuration") = RobotConfiguration::LOWER,
         py::arg("tol") = 1e-10, py::arg("num_iterations") = 100, py::arg("max_step_line_search") = 10);
-}
+
+  // forward kinematics
+  m.def("forwardKinematics",
+        [](RobotModel& model, const std::string& link,
+           std::optional<Eigen::VectorXd> q,
+           std::optional<Eigen::VectorXd> qp,
+           std::optional<Eigen::VectorXd> qpp) {
+            return robot_model::forwardKinematics(
+                model, link, q ? &(*q) : nullptr, qp ? &(*qp) : nullptr, qpp ? &(*qpp) : nullptr);
+        },
+        py::arg("model"), py::arg("link"), py::arg("q") = py::none(),
+        py::arg("qp") = py::none(), py::arg("qpp") = py::none());
 
 PYBIND11_MODULE(robot_model, m) {
   exportRobotModel(m);
