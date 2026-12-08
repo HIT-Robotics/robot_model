@@ -114,7 +114,10 @@ void exportRobotModel(py::module_ &m) {
           }
           auto frame_id = model.getFrameId(frame_name);
           return data.oMf[frame_id].toHomogeneousMatrix();
-      }, py::arg("frame_name"));
+      }, py::arg("frame_name"))
+      .def("getChainMask", [](const RobotModel &self, const std::string &link_name) {
+          return self.getJoints().getChainMask(self.getModel(), link_name);
+      }, py::arg("link_name"));
 
   // levenberg-marquardt
   m.def("levenbergMarquardt",
@@ -122,11 +125,26 @@ void exportRobotModel(py::module_ &m) {
            std::variant<Eigen::VectorXi, CoordinateType> mask,
            std::optional<Eigen::VectorXd> q0,
            double tol, int max_iterations, int max_step_line_search) {
+            PyErr_WarnEx(
+                PyExc_DeprecationWarning,
+                "levenbergMarquardt() is deprecated, use solveConstraints() instead.", 1);
             return robot_model::levenbergMarquardt(
                 rm, mask, q0 ? &(*q0) : nullptr, tol, max_iterations, max_step_line_search);
         },
         py::arg("robot_model"), py::arg("mask_independent"), py::arg("q0") = py::none(),
         py::arg("tol") = 1e-6, py::arg("max_iterations") = 50, py::arg("max_step_line_search") = 10);
+
+  // solve constraints using generic solveLM
+  m.def("solveConstraints",
+        [](RobotModel& rm,
+           std::variant<Eigen::VectorXi, CoordinateType> mask,
+           std::optional<Eigen::VectorXd> q0,
+           double tol, int max_iterations, double damping) {
+            return robot_model::solveConstraints(
+                rm, mask, q0 ? &(*q0) : nullptr, tol, max_iterations, damping);
+        },
+        py::arg("robot_model"), py::arg("mask_independent"), py::arg("q0") = py::none(),
+        py::arg("tol") = 1e-6, py::arg("max_iterations") = 50, py::arg("damping") = 1e-6);
   
         // calc valid motion state    
   m.def("calcValidMotionState",
@@ -149,6 +167,20 @@ void exportRobotModel(py::module_ &m) {
         },
         py::arg("model"), py::arg("link"), py::arg("q") = py::none(),
         py::arg("qp") = py::none(), py::arg("qpp") = py::none());
+
+  // inverse kinematics
+  m.def("inverseKinematics",
+        [](RobotModel& model, const std::string& link,
+           const Eigen::VectorXd& target_pose,
+           std::optional<Eigen::VectorXd> q0,
+           double tol, int max_iterations, double damping) {
+            return robot_model::inverseKinematics(
+                model, link, target_pose, q0 ? &(*q0) : nullptr, tol, max_iterations, damping);
+        },
+        py::arg("model"), py::arg("link"), py::arg("target_pose"),
+        py::arg("q0") = py::none(), py::arg("tol") = 1e-6,
+        py::arg("max_iterations") = 100, py::arg("damping") = 1e-6);
+}
 
 PYBIND11_MODULE(robot_model, m) {
   exportRobotModel(m);

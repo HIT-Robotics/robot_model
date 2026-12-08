@@ -1,6 +1,8 @@
 #include "robot_model/kinematics/levenberg_marquardt.hpp"
+#include "robot_model/kinematics/utils.hpp"
 #include "robot_model/model/joints.hpp"
 #include <cmath>
+#include <iostream>
 
 namespace robot_model {
 
@@ -20,6 +22,12 @@ std::pair<Eigen::VectorXd, bool> levenbergMarquardt(
     int max_iterations,
     int max_step_line_search)
 {
+    static bool warned = false;
+    if (!warned) {
+        std::cerr << "[DEPRECATED] robot_model::levenbergMarquardt() is deprecated; use solveConstraints() instead." << std::endl;
+        warned = true;
+    }
+
     // get the mask from the independent coordinate type
     Eigen::VectorXi mask;
     if (std::holds_alternative<CoordinateType>(mask_independent)) {
@@ -145,7 +153,7 @@ std::pair<Eigen::VectorXd, bool> calcValidMotionState(
     RobotConfiguration configuration,
     double tol,
     int num_iterations,
-    int max_step_line_search)
+    int /*max_step_line_search*/)
 {
     // set the model to a neutral state
     Eigen::VectorXd state = model.neutralMotionConfiguration();
@@ -165,8 +173,33 @@ std::pair<Eigen::VectorXd, bool> calcValidMotionState(
             state(i) = ee_target(j++);
         }
     }
-    // return the result by using the levenberg-marquardt algorithm to find the valid state
-    return levenbergMarquardt(model, CoordinateType::ACTIVE, &state, tol, num_iterations, max_step_line_search);
+    // return the result by using solveConstraints to find the valid state
+    return solveConstraints(model, CoordinateType::ACTIVE, &state, tol, num_iterations);
+}
+
+std::pair<Eigen::VectorXd, bool> solveConstraints(
+    RobotModel& robot_model,
+    std::variant<Eigen::VectorXi, CoordinateType> mask_independent,
+    const Eigen::VectorXd* q0,
+    double tol,
+    int max_iterations,
+    double damping)
+{
+    const Eigen::VectorXi mask_ind = std::holds_alternative<CoordinateType>(mask_independent)
+        ? robot_model.getJoints().getMask(std::get<CoordinateType>(mask_independent))
+        : std::get<Eigen::VectorXi>(mask_independent);
+    const Eigen::VectorXi mask_dep = Eigen::VectorXi::Ones(mask_ind.size()) - mask_ind;
+
+    Eigen::VectorXd q = q0 ? robot_model.normalizeRotationalJoints(*q0) : robot_model.q_motion();
+    const bool converged = solveLM(
+        robot_model, mask_dep, q,
+        [](RobotModel& m) -> Eigen::VectorXd { return -m.h(); },
+        [](RobotModel& m) -> Eigen::MatrixXd {
+            m.calcJacobian();
+            return m.j();
+        },
+        tol, max_iterations, damping);
+    return {q, converged && robot_model.isStateValid(&q)};
 }
 
 } // namespace robot_model
