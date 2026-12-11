@@ -109,6 +109,7 @@ robot_model::RobotModel model(xml_string); // or: robot_model::RobotModel::fromX
 
 - Upstream URDF extensions into official urdfdom
 - Add support for additional constraint types
+- Optimize the solving by seperating the constraint solving into several uncoupled constraints, if possible
 
 ## Support
 
