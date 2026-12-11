@@ -19,11 +19,6 @@ ament_export_dependencies(pinocchio urdfdom tinyxml2)
 
 # Create an empty library for now so compilation succeeds while files are added
 file(GLOB_RECURSE SRC_FILES src/*.cpp)
-if(NOT SRC_FILES)
-  # dummy placeholder
-  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp "void dummy(){}")
-  list(APPEND SRC_FILES ${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp)
-endif()
 
 add_library(${PROJECT_NAME} SHARED
   ${SRC_FILES}

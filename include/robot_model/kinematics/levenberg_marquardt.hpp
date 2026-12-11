@@ -15,6 +15,7 @@ enum class RobotConfiguration {
 };
 
 // Using Levenberg-Marquardt Algorithm to solve the kinematics based on the constraints
+[[deprecated("Use solveConstraints() instead")]]
 std::pair<Eigen::VectorXd, bool> levenbergMarquardt(
     RobotModel& robot_model, 
     std::variant<Eigen::VectorXi, CoordinateType> mask_independent, 
@@ -22,6 +23,15 @@ std::pair<Eigen::VectorXd, bool> levenbergMarquardt(
     double tol = 1e-6, 
     int max_iterations = 50, 
     int max_step_line_search = 10);
+
+// Solve loop-closure constraints using the generic solveLM solver (without line search)
+std::pair<Eigen::VectorXd, bool> solveConstraints(
+    RobotModel& robot_model,
+    std::variant<Eigen::VectorXi, CoordinateType> mask_independent,
+    const Eigen::VectorXd* q0 = nullptr,
+    double tol = 1e-6,
+    int max_iterations = 50,
+    double damping = 1e-6);
 
 // calculate a valid motion state based on the Levenberg Marquardt algorithm
 std::pair<Eigen::VectorXd, bool> calcValidMotionState(

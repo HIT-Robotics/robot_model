@@ -7,7 +7,7 @@
 #include "robot_model/model/joints.hpp"
 #include <pinocchio/multibody/model.hpp>
 #include <pinocchio/multibody/data.hpp>
-#include <urdf_model/model.h>
+#include <urdf_model/model.hpp>
 #include <memory>
 #include <string>
 #include <vector>
