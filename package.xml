@@ -3,8 +3,8 @@
 <package format="3">
   <name>robot_model</name>
   <version>0.0.0</version>
-  <description>C++ implementation of parallel robot modeling and kinematics framework.</description>
-  <maintainer email="robot@todo.todo">robot</maintainer>
+  <description>parallel robot modeling and kinematics framework providing the maths of the tree structure using pinocchio and derives the closed loop specific algorithms and implementations from it.</description>
+  <maintainer email="fabian.finkbeiner@hs-heilbronn.de">fabian.finkbeiner</maintainer>
   <license>BSD-3-Clause</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
