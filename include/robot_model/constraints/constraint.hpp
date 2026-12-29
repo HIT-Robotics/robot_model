@@ -2,11 +2,9 @@
 #define ROBOT_MODEL_CONSTRAINTS_CONSTRAINT_HPP
 
 #include <pinocchio/fwd.hpp>
-#include <Eigen/Dense>
+#include <Eigen/Core>
 #include <pinocchio/multibody/model.hpp>
 #include <pinocchio/multibody/data.hpp>
-#include <urdf_model/model.h>
-#include <memory>
 
 namespace robot_model {
 

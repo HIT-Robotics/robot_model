@@ -6,7 +6,6 @@
 #include <urdf_model/model.h>
 #include <vector>
 #include <memory>
-#include <iostream>
 
 namespace robot_model {
 

@@ -3,6 +3,7 @@
 
 #include <pinocchio/fwd.hpp>
 #include <pinocchio/multibody/model.hpp>
+#include <algorithm>
 #include <vector>
 #include <string>
 

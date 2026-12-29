@@ -3,7 +3,7 @@
 
 #include <pinocchio/fwd.hpp>
 #include "robot_model/model/robot_model.hpp"
-#include <Eigen/Dense>
+#include <Eigen/Core>
 #include <functional>
 
 namespace robot_model {

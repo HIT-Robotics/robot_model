@@ -2,10 +2,11 @@
 #define ROBOT_MODEL_MODEL_JOINTS_HPP
 
 #include <pinocchio/fwd.hpp>
-#include <Eigen/Dense>
+#include <Eigen/Core>
 #include <vector>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <pinocchio/multibody/model.hpp>
 #include <urdf_model/model.h>
 
