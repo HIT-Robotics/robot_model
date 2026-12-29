@@ -27,6 +27,11 @@ pinocchio::Model& MimicJointConstraint::initialize(pinocchio::Model& model) {
     child_id_ = model.getJointId(urdf_joint_->name);
     parent_id_ = model.getJointId(urdf_joint_->mimic->joint_name);
 
+    if (model.joints[child_id_].nv() != 1 || model.joints[parent_id_].nv() != 1) {
+        throw std::invalid_argument(
+            "Mimic constraint '" + urdf_joint_->name + "' requires 1-DoF parent and child joints");
+    }
+
     return model;
 }
 
