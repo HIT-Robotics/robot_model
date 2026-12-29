@@ -38,6 +38,10 @@ bool solveLM(
         Eigen::MatrixXd JJt = J * J.transpose();
         JJt.diagonal().array() += lambda;
         const Eigen::VectorXd dq = J.transpose() * JJt.ldlt().solve(err);
+        if (!dq.allFinite()) {
+            lambda = std::min(lambda * 10.0, max_damping);
+            continue;
+        }
 
         const Eigen::VectorXd q_next = model.normalizeRotationalJoints(q + dq);
         model.updateData(q_next);
