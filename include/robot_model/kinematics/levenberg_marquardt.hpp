@@ -34,12 +34,21 @@ std::pair<Eigen::VectorXd, bool> solveConstraints(
     int max_iterations = 50,
     double damping = 1e-6);
 
-// calculate a valid motion state based on the Levenberg Marquardt algorithm
+// Calculate a valid motion state from a seed configuration
 std::pair<Eigen::VectorXd, bool> calcValidMotionState(
-    RobotModel& model, 
-    RobotConfiguration configuration = RobotConfiguration::LOWER, 
-    double tol = 1e-10, 
-    int num_iterations = 100, 
+    RobotModel& model,
+    const Eigen::VectorXd& q0,
+    double tol = 1e-10,
+    int num_iterations = 100,
+    double damping = 1e-6);
+
+// calculate a valid motion state based on the Levenberg Marquardt algorithm
+[[deprecated("Use calcValidMotionState(model, q0, ...) or solveConstraints() instead")]]
+std::pair<Eigen::VectorXd, bool> calcValidMotionState(
+    RobotModel& model,
+    RobotConfiguration configuration = RobotConfiguration::LOWER,
+    double tol = 1e-10,
+    int num_iterations = 100,
     int max_step_line_search = 10);
 
 } // namespace robot_model

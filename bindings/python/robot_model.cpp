@@ -146,15 +146,27 @@ void exportRobotModel(py::module_ &m) {
         py::arg("robot_model"), py::arg("mask_independent"), py::arg("q0") = py::none(),
         py::arg("tol") = 1e-6, py::arg("max_iterations") = 50, py::arg("damping") = 1e-6);
   
-        // calc valid motion state    
+  // calc valid motion state
   m.def("calcValidMotionState",
-        [](RobotModel& model, RobotConfiguration configuration,
-           double tol, int num_iterations, int max_step_line_search) {
+        [](RobotModel& model,
+           RobotConfiguration configuration,
+           std::optional<Eigen::VectorXd> q0,
+           double tol, int num_iterations, int max_step_line_search,
+           double damping) {
+            if (q0) {
+                return robot_model::calcValidMotionState(
+                    model, *q0, tol, num_iterations, damping);
+            }
+            PyErr_WarnEx(
+                PyExc_DeprecationWarning,
+                "calcValidMotionState(model, configuration=...) is deprecated; pass q0=... instead.", 1);
             return robot_model::calcValidMotionState(
                 model, configuration, tol, num_iterations, max_step_line_search);
         },
         py::arg("model"), py::arg("configuration") = RobotConfiguration::LOWER,
-        py::arg("tol") = 1e-10, py::arg("num_iterations") = 100, py::arg("max_step_line_search") = 10);
+        py::arg("q0") = py::none(), py::arg("tol") = 1e-10,
+        py::arg("num_iterations") = 100, py::arg("max_step_line_search") = 10,
+        py::arg("damping") = 1e-6);
 
   // forward kinematics
   m.def("forwardKinematics",

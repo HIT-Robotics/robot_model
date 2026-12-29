@@ -146,6 +146,24 @@ std::pair<Eigen::VectorXd, bool> levenbergMarquardt(
     return {robot_model.q_motion(), isConverged(h_current, step, tol) && robot_model.isStateValid()};
 }
 
+// Calculate a valid motion state from a seed configuration with active joints set to 0
+std::pair<Eigen::VectorXd, bool> calcValidMotionState(
+    RobotModel& model,
+    const Eigen::VectorXd& q0,
+    double tol,
+    int num_iterations,
+    double damping)
+{
+    Eigen::VectorXd state = q0;
+    const Eigen::VectorXi active_mask = model.getJoints().getMask(CoordinateType::ACTIVE);
+    for (int i = 0; i < active_mask.size(); ++i) {
+        if (active_mask(i)) {
+            state(i) = 0.0;
+        }
+    }
+    return solveConstraints(model, CoordinateType::ACTIVE, &state, tol, num_iterations, damping);
+}
+
 // calculate a valid state as motion state vector for a given configuration (UPPER or LOWER) by using the levenberg-marquardt algorithm
 // the state is constrained to the given configuration by setting the end-effector (EE) position
 std::pair<Eigen::VectorXd, bool> calcValidMotionState(
@@ -155,6 +173,12 @@ std::pair<Eigen::VectorXd, bool> calcValidMotionState(
     int num_iterations,
     int /*max_step_line_search*/)
 {
+    static bool warned = false;
+    if (!warned) {
+        std::cerr << "[DEPRECATED] robot_model::calcValidMotionState(model, RobotConfiguration, ...) is deprecated; "
+                     "use calcValidMotionState(model, q0, ...) or solveConstraints() instead." << std::endl;
+        warned = true;
+    }
     // set the model to a neutral state
     Eigen::VectorXd state = model.neutralMotionConfiguration();
     // get the mask for the end-effector (EE) coordinates
@@ -168,7 +192,7 @@ std::pair<Eigen::VectorXd, bool> calcValidMotionState(
     }
     // set the end-effector (EE) target values in the state
     int j = 0;
-    for (int i = 0; i < ee_mask.size(); ++i) {
+    for (int i = 0; i < ee_mask.size() && j < ee_target.size(); ++i) {
         if (ee_mask(i)) {
             state(i) = ee_target(j++);
         }
