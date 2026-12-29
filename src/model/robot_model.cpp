@@ -24,17 +24,13 @@ RobotModel::RobotModel(const std::string& input, bool is_xml)
     std::vector<Transmission> transmissions;
 
     if (is_xml) {
-        std::cout << "RobotModel: Loading from XML string..." << std::endl;
-
         // Generate urdf model from XML string
-        std::cout << "RobotModel: Parsing URDF from XML string..." << std::endl;
         urdf_model_ = urdf::parseURDF(input);
         if (!urdf_model_) {
             throw std::runtime_error("Failed to parse URDF from XML string");
         }
 
         // Generate pinocchio model from XML string
-        std::cout << "RobotModel: Building Pinocchio model from XML string..." << std::endl;
         try {
             pinocchio::urdf::buildModelFromXML(input, model_);
         } catch (const std::exception& e) {
@@ -43,10 +39,8 @@ RobotModel::RobotModel(const std::string& input, bool is_xml)
         }
 
         // Parse transmissions from XML string
-        std::cout << "RobotModel: Parsing transmissions from XML string..." << std::endl;
         transmissions = parseTransmissionsFromXML(input);
     } else {
-        std::cout << "RobotModel: Loading path: " << input << std::endl;
         // Check file extension
         std::regex re(".+\\.[au]rdf$", std::regex_constants::icase);
         if (!std::regex_match(input, re)) {
@@ -54,14 +48,12 @@ RobotModel::RobotModel(const std::string& input, bool is_xml)
         }
 
         // Generate urdf model
-        std::cout << "RobotModel: Parsing URDF..." << std::endl;
         urdf_model_ = urdf::parseURDFFile(input);
         if (!urdf_model_) {
             throw std::runtime_error("Failed to parse URDF file: " + input);
         }
 
         // Generate pinocchio model
-        std::cout << "RobotModel: Building Pinocchio model..." << std::endl;
         try {
             pinocchio::urdf::buildModel(input, model_);
         } catch (const std::exception& e) {
@@ -70,30 +62,24 @@ RobotModel::RobotModel(const std::string& input, bool is_xml)
         }
 
         // Parse transmissions (Option C: Manual XML parsing)
-        std::cout << "RobotModel: Parsing transmissions..." << std::endl;
         transmissions = parseTransmissions(input);
     }
 
     // Generate constraints and get updated model
-    std::cout << "RobotModel: Initializing constraints..." << std::endl;
     constraints_ = std::make_unique<ConstraintManager>();
     model_ = constraints_->initialize(model_, *urdf_model_);
 
     // Generate limits
-    std::cout << "RobotModel: Initializing limits..." << std::endl;
     limits_ = std::make_unique<LimitManager>(*urdf_model_);
 
     // Generate joint data
-    std::cout << "RobotModel: Initializing joints..." << std::endl;
     joints_ = std::make_unique<JointManager>(model_, *urdf_model_, transmissions);
 
     // Generate data object
     data_ = std::make_unique<pinocchio::Data>(model_);
 
     // Update data with zero configuration
-    std::cout << "RobotModel: Updating data..." << std::endl;
     updateData(Eigen::VectorXd::Zero(model_.nv));
-    std::cout << "RobotModel: Construction finished." << std::endl;
 }
 
 RobotModel RobotModel::fromXML(const std::string& xml_string) {
