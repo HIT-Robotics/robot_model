@@ -4,19 +4,30 @@
 #include <pinocchio/fwd.hpp>
 #include <pinocchio/multibody/model.hpp>
 #include <algorithm>
+#include <stdexcept>
 #include <vector>
 #include <string>
 
 namespace robot_model {
 
-// return the list of joint IDs forming the kinematic chain from base_link_name to link_name.
+// return the list of joint IDs forming the kinematic chain from base_link_name (or universe if empty) to link_name.
 inline std::vector<pinocchio::JointIndex> getJointChainToLink(
     const pinocchio::Model& model, 
     const std::string& link_name, 
-    const std::string& base_link_name = "base_link") 
+    const std::string& base_link_name = "") 
 {
+    if (!model.existFrame(link_name)) {
+        throw std::invalid_argument("Frame '" + link_name + "' does not exist in model");
+    }
     pinocchio::FrameIndex current_frame = model.getFrameId(link_name);
-    pinocchio::FrameIndex base_frame = model.getFrameId(base_link_name);
+
+    pinocchio::FrameIndex base_frame = 0;
+    if (!base_link_name.empty()) {
+        if (!model.existFrame(base_link_name)) {
+            throw std::invalid_argument("Base frame '" + base_link_name + "' does not exist in model");
+        }
+        base_frame = model.getFrameId(base_link_name);
+    }
     std::vector<pinocchio::JointIndex> joint_ids;
 
     while (current_frame != base_frame) {
