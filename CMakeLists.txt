@@ -17,11 +17,20 @@ find_package(pybind11 REQUIRED)
 
 ament_export_dependencies(pinocchio urdfdom tinyxml2)
 
-# Create an empty library for now so compilation succeeds while files are added
-file(GLOB_RECURSE SRC_FILES src/*.cpp)
-
 add_library(${PROJECT_NAME} SHARED
-  ${SRC_FILES}
+  src/constraints/constraint.cpp
+  src/constraints/constraint_manager.cpp
+  src/constraints/fixed_constraint.cpp
+  src/constraints/mimic_joint_constraint.cpp
+  src/constraints/revolute_joint_constraint.cpp
+  src/constraints/spherical_joint_constraint.cpp
+  src/dynamics/tree_dynamics.cpp
+  src/kinematics/levenberg_marquardt.cpp
+  src/kinematics/serial_chain_kinematics.cpp
+  src/kinematics/utils.cpp
+  src/model/joints.cpp
+  src/model/limits.cpp
+  src/model/robot_model.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC
