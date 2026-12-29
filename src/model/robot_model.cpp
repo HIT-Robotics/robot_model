@@ -284,15 +284,17 @@ bool RobotModel::isStateValid(const Eigen::VectorXd* q, const Eigen::VectorXd* q
     return limits_->stateValid(model_, *data_, q_motion_);
 }
 
-// normalize the rotational joints to the range [-pi, pi]
+// normalize 1-DoF rotational joints to the range [-pi, pi]
 Eigen::VectorXd RobotModel::normalizeRotationalJoints(const Eigen::VectorXd& q) const {
     const auto& mask = joints_->getMaskRotationalJoints();
     Eigen::VectorXd q_normalized = q;
-    for (int i = 0; i < mask.size(); ++i) {
-        if (mask(i)) {
-            q_normalized(i) = std::fmod(q_normalized(i) + M_PI, 2.0 * M_PI);
-            if (q_normalized(i) < 0) q_normalized(i) += 2.0 * M_PI;
-            q_normalized(i) -= M_PI;
+    for (size_t i = 1; i < model_.joints.size(); ++i) {
+        const auto& joint = model_.joints[i];
+        if (joint.nv() == 1 && mask(joint.idx_v())) {
+            double& angle = q_normalized(joint.idx_v());
+            angle = std::fmod(angle + M_PI, 2.0 * M_PI);
+            if (angle < 0) angle += 2.0 * M_PI;
+            angle -= M_PI;
         }
     }
     return q_normalized;
