@@ -125,7 +125,7 @@ Eigen::VectorXd FixedConstraint::h_full(const pinocchio::Model& /*model*/,
 
 // calculate the jacobian of the constraint
 // J_full = [ Jp_lin - Jc_lin ;
-//            0.5 * (I + R_rel) * (Jw_c - Jw_p) ]
+//            0.5 * (tr(R_rel) * I - R_rel) * J_rel_parent ]
 //   where R_rel = R_p^T * R_c
 Eigen::MatrixXd FixedConstraint::j_full(const pinocchio::Model& model,
                                         pinocchio::Data& data) const {
@@ -147,8 +147,8 @@ Eigen::MatrixXd FixedConstraint::j_full(const pinocchio::Model& model,
     // Rotation part (in parent frame)
     const Eigen::MatrixXd J_rel_world = Jc.bottomRows<3>() - Jp.bottomRows<3>();
     const Eigen::MatrixXd J_rel_parent = R_p.transpose() * J_rel_world;
-    const Eigen::MatrixXd J_R   =
-        0.5 * (Eigen::Matrix3d::Identity() + R_rel) * J_rel_parent;
+    const Eigen::MatrixXd J_R =
+        0.5 * (R_rel.trace() * Eigen::Matrix3d::Identity() - R_rel) * J_rel_parent;
 
     Eigen::MatrixXd res(6, model.nv);
     res.topRows<3>()    = J_T;
@@ -158,8 +158,9 @@ Eigen::MatrixXd FixedConstraint::j_full(const pinocchio::Model& model,
 
 // calculate the derivative of the jacobian of the constraint
 // Jp_full = [ Jp_lin_dot - Jc_lin_dot ;
-//             0.5 * (R_rel_dot * J_rel + (I + R_rel) * J_rel_dot) ]
-//   where R_rel_dot = R_rel * skew(omega_c - omega_p)
+//             0.5 * ((tr(R_rel_dot) * I - R_rel_dot) * J_rel_parent
+//                    + (tr(R_rel) * I - R_rel) * J_rel_parent_dot) ]
+//   where R_rel_dot = skew(omega_rel_parent) * R_rel
 Eigen::MatrixXd FixedConstraint::jp_full(const pinocchio::Model& model,
                                          pinocchio::Data& data) const {
     pinocchio::Data::Matrix6x Jp     = pinocchio::Data::Matrix6x::Zero(6, model.nv);
@@ -201,7 +202,7 @@ Eigen::MatrixXd FixedConstraint::jp_full(const pinocchio::Model& model,
     const Eigen::Vector3d omega_rel_parent = R_p.transpose() * omega_rel_world;
     const Eigen::Vector3d omega_p_parent   = R_p.transpose() * omega_p_world;
 
-    const Eigen::Matrix3d R_rel_dot = R_rel * pinocchio::skew(omega_rel_parent);
+    const Eigen::Matrix3d R_rel_dot = pinocchio::skew(omega_rel_parent) * R_rel;
 
     const Eigen::MatrixXd J_rel_parent     = R_p.transpose() * J_rel_world;
     const Eigen::MatrixXd J_rel_parent_dot = R_p.transpose() * J_rel_world_dot - 
@@ -209,8 +210,8 @@ Eigen::MatrixXd FixedConstraint::jp_full(const pinocchio::Model& model,
 
     // Rotation part of Jdot
     const Eigen::MatrixXd J_R_dot =
-        0.5 * (R_rel_dot * J_rel_parent +
-               (Eigen::Matrix3d::Identity() + R_rel) * J_rel_parent_dot);
+        0.5 * ((R_rel_dot.trace() * Eigen::Matrix3d::Identity() - R_rel_dot) * J_rel_parent +
+               (R_rel.trace() * Eigen::Matrix3d::Identity() - R_rel) * J_rel_parent_dot);
 
     Eigen::MatrixXd res(6, model.nv);
     res.topRows<3>()    = J_T_dot;
