@@ -1,5 +1,6 @@
 #include "robot_model/constraints/constraint_manager.hpp"
 #include "robot_model/constraints/spherical_joint_constraint.hpp"
+#include "robot_model/constraints/universal_joint_constraint.hpp"
 #include "robot_model/constraints/fixed_constraint.hpp"
 #include "robot_model/constraints/revolute_joint_constraint.hpp"
 #include "robot_model/constraints/mimic_joint_constraint.hpp"
@@ -22,6 +23,10 @@ pinocchio::Model& ConstraintManager::initialize(pinocchio::Model& model, const u
             constraints_.push_back(std::move(constraint));
         } else if (urdf_constraint->type == urdf::Constraint::REVOLUTE) {
             auto constraint = std::make_unique<RevoluteJointConstraint>(urdf_constraint);
+            model = constraint->initialize(model);
+            constraints_.push_back(std::move(constraint));
+        } else if (urdf_constraint->type == urdf::Constraint::UNIVERSAL) {
+            auto constraint = std::make_unique<UniversalJointConstraint>(urdf_constraint);
             model = constraint->initialize(model);
             constraints_.push_back(std::move(constraint));
         } else if (urdf_constraint->type == urdf::Constraint::LINK) {

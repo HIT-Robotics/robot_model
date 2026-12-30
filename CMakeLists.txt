@@ -24,6 +24,7 @@ add_library(${PROJECT_NAME} SHARED
   src/constraints/mimic_joint_constraint.cpp
   src/constraints/revolute_joint_constraint.cpp
   src/constraints/spherical_joint_constraint.cpp
+  src/constraints/universal_joint_constraint.cpp
   src/dynamics/tree_dynamics.cpp
   src/kinematics/levenberg_marquardt.cpp
   src/kinematics/serial_chain_kinematics.cpp
