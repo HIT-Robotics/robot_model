@@ -27,16 +27,18 @@ Using the constraints in a URDF file makes the new description compatible with e
 
 ## Supported Constraints
 
-- Fixed (cut link)
+- Fixed (cut link, URDF `type="link"`)
 - Revolute (using parent axis)
 - Spherical (no axes)
+- Universal (using parent and child axes)
+- Mimic (URDF `<mimic>` joints)
 
 ## Architecture
 
 - **URDF (extended)** -> parsed via custom `urdfdom`
 - **Pinocchio** -> tree kinematics & dynamics
 - **RobotModel class** -> constraint-aware abstraction layer
-- **levenbergMarquardt function** -> calculate a state that satisfies the constraint based on a minimal set of joint values, e.g. Endeffector position or measured active joint values, using a Levenberg Marquardt Algorithm with a line-search to find a feasible step-size for each iteration
+- **`solveConstraints` / `solveLM`** -> damped least-squares Levenberg–Marquardt solver that computes a valid state satisfying all constraints from a subset of independent coordinates (e.g. end-effector pose or actuated joint values). *(The older `levenbergMarquardt()` with line search is deprecated.)*
 
 ## Dependencies
 
@@ -47,7 +49,7 @@ You must use the modified versions:
 
 Pinocchio must be rebuilt against the modified `urdfdom`.
 
-- pinocchio >3.9: <https://github.com/stack-of-tasks/pinocchio/tree/v3.9.0>
+- pinocchio (>= 3.9; tested with `4.1.0`): <https://github.com/stack-of-tasks/pinocchio>
 
 ## Installation
 
@@ -109,7 +111,7 @@ robot_model::RobotModel model(xml_string); // or: robot_model::RobotModel::fromX
 
 - Upstream URDF extensions into official urdfdom
 - Add support for additional constraint types
-- Optimize the solving by seperating the constraint solving into several uncoupled constraints, if possible
+- Optimize the solving by separating the constraint solving into several uncoupled constraints, if possible
 
 ## Support
 
