@@ -59,7 +59,7 @@ bool solveLM(
         }
     }
 
-    return false;
+    return err_sq <= tol_sq;
 }
 
 } // namespace robot_model
