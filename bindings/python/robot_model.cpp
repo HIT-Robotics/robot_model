@@ -1,6 +1,7 @@
 #include "robot_model/model/robot_model.hpp"
 #include "robot_model/constraints/constraint_manager.hpp"
 #include "robot_model/model/limits.hpp"
+#include "robot_model/dynamics/tree_dynamics.hpp"
 #include "robot_model/kinematics/serial_chain_kinematics.hpp"
 #include "robot_model/kinematics/levenberg_marquardt.hpp"
 #include <pybind11/eigen.h>
@@ -65,7 +66,7 @@ void exportRobotModel(py::module_ &m) {
       .def("calcInverseDynamicsTree", [](RobotModel &self, const Eigen::VectorXd &q,
                                          const Eigen::VectorXd &qp,
                                          const Eigen::VectorXd &qpp) {
-          return self.h(&q, &qp, &qpp);
+          return robot_model::computeInverseDynamicsTreeStructure(self, q, qp, qpp);
       }, py::arg("q"), py::arg("qp"), py::arg("qpp"))
       .def("h", [](RobotModel &self, std::optional<Eigen::VectorXd> q, std::optional<Eigen::VectorXd> qp, std::optional<Eigen::VectorXd> qpp) {
           return self.h(q ? &(*q) : nullptr, qp ? &(*qp) : nullptr, qpp ? &(*qpp) : nullptr);
