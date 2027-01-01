@@ -37,6 +37,11 @@ JointManager::JointManager(const pinocchio::Model& model,
                            const std::string& ee_link)
     : nv_(model.nv)
 {
+    // Store joint information (index and size) for all joints except the fixed base joint
+    for (size_t i = 1; i < model.njoints; ++i) {
+        joint_info_[model.names[i]] = {model.joints[i].idx_v(), model.joints[i].nv()};
+    }
+
     // Calculate masks for active and passive joints, and identify rotational joints
     calcMaskEeJoints(model, ee_link);
     calcMaskRotationalJoints(model);
@@ -48,11 +53,6 @@ JointManager::JointManager(const pinocchio::Model& model,
     readGearInertia(transmissions, model);
     readJointFriction(urdf_model, model);
     readJointDamping(urdf_model, model);
-
-    // Store joint information (index and size) for all joints except the fixed base joint
-    for (size_t i = 1; i < model.njoints; ++i) {
-        joint_info_[model.names[i]] = {model.joints[i].idx_v(), model.joints[i].nv()};
-    }
 }
 
 // Returns the mask for the specified coordinate type
@@ -69,19 +69,7 @@ Eigen::VectorXi JointManager::getMask(CoordinateType coord) const {
 
 // Returns a mask constructed from a list of joint names
 Eigen::VectorXi JointManager::getMask(const std::vector<std::string>& joint_names) const {
-    // allocate mask vector with zeros
-    Eigen::VectorXi mask = Eigen::VectorXi::Zero(nv_);
-    // set the mask to one for the given joint names
-    for (const auto& name : joint_names) {
-        auto it = joint_info_.find(name);
-        if (it == joint_info_.end()) {
-            throw std::invalid_argument("Joint name '" + name + "' not found in JointManager");
-        }
-        for (int i = 0; i < it->second.second; ++i) {
-            mask(it->second.first + i) = 1;
-        }
-    }
-    return mask;
+    return getFilterMatrix(joint_names).colwise().sum().transpose().cast<int>();
 }
 
 // Returns a mask for all joints along the serial chain from root to link_name
@@ -94,6 +82,33 @@ Eigen::VectorXi JointManager::getChainMask(const pinocchio::Model& model, const 
         }
     }
     return mask;
+}
+
+// Returns a filter/permutation matrix with rows ordered to match joint_names
+Eigen::MatrixXd JointManager::getFilterMatrix(const std::vector<std::string>& joint_names) const {
+    int total_rows = 0;
+    std::unordered_set<std::string> seen;
+    seen.reserve(joint_names.size());
+    for (const auto& name : joint_names) {
+        if (!seen.insert(name).second) {
+            throw std::invalid_argument("Duplicate joint name '" + name + "' in joint_names");
+        }
+        auto it = joint_info_.find(name);
+        if (it == joint_info_.end()) {
+            throw std::invalid_argument("Joint name '" + name + "' not found in JointManager");
+        }
+        total_rows += it->second.second;
+    }
+
+    Eigen::MatrixXd filter = Eigen::MatrixXd::Zero(total_rows, nv_);
+    int row = 0;
+    for (const auto& name : joint_names) {
+        const auto& [idx_v, nv] = joint_info_.at(name);
+        for (int i = 0; i < nv; ++i) {
+            filter(row++, idx_v + i) = 1.0;
+        }
+    }
+    return filter;
 }
 
 // Returns filter matrix for joints connecting the ee with the base

@@ -41,7 +41,8 @@ void exportRobotModel(py::module_ &m) {
       .def_property_readonly("filter_matrix_robot_joints", &JointManager::getFilterMatrixRobotJoints)
       .def_property_readonly("filter_matrix_rotation_joints", &JointManager::getFilterMatrixRotationalJoints)
       .def("getMask", py::overload_cast<CoordinateType>(&JointManager::getMask, py::const_), py::arg("coord"))
-      .def("getMask", py::overload_cast<const std::vector<std::string>&>(&JointManager::getMask, py::const_), py::arg("joint_names"));
+      .def("getMask", py::overload_cast<const std::vector<std::string>&>(&JointManager::getMask, py::const_), py::arg("joint_names"))
+      .def("getFilterMatrix", &JointManager::getFilterMatrix, py::arg("joint_names"));
 
   // constraint manager
   py::class_<ConstraintManager>(m, "Constraints")
